@@ -105,6 +105,22 @@
     </section>
   {/foreach}
 
+  {* Same action again at the bottom: after scrolling through fifty findings,
+     nobody should have to travel back to the top to act on them. *}
+  {if $totalFixable}
+    <div class="cro-balk cro-balk-slot">
+      <div>
+        <strong>{ts 1=$categoryLabel}End of %1{/ts}</strong>
+        <span class="cro-klein">&middot; {ts 1=$totalFixable}%1 of these can be fixed automatically{/ts}</span>
+        {if $totalSaving}<span class="cro-klein">&middot; {$totalSaving}</span>{/if}
+      </div>
+      <a class="button" href="{$fixAllUrl}">
+        <span><i class="crm-i fa-wrench" aria-hidden="true"></i>
+        {ts 1=$totalFixable}Fix all %1 in this category{/ts}</span>
+      </a>
+    </div>
+  {/if}
+
   {if $cleanChecks}
     <p class="cro-klein">
       {ts}Also checked, nothing found:{/ts}

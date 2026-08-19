@@ -117,6 +117,14 @@
   justify-content: space-between; margin: 0 0 1.5rem;
 }
 
+.civirulesoptimize .cro-balk-slot {
+  margin: 1.5rem 0 1.5rem;
+  padding: 1rem 1.25rem;
+  background: var(--cro-vlak);
+  border: 1px solid var(--cro-lijn);
+  border-radius: 3px;
+}
+
 .civirulesoptimize .cro-tabel { width: 100%; border-collapse: collapse; }
 .civirulesoptimize .cro-tabel th {
   text-align: left; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.07em;

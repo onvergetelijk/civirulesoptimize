@@ -87,7 +87,22 @@
         </tbody>
       </table>
     </div>
+    {if $fixableCount}
+      <div class="cro-balk cro-balk-slot">
+        <div>
+          <strong>{ts}End of the list{/ts}</strong>
+          <span class="cro-klein">&middot; {ts 1=$fixableCount}%1 can be fixed automatically{/ts}</span>
+          {if $totalSaving}<span class="cro-klein">&middot; {$totalSaving}</span>{/if}
+        </div>
+        <a class="button" href="{$fixAllUrl}">
+          <span><i class="crm-i fa-wrench" aria-hidden="true"></i>
+          {ts 1=$fixableCount}Fix all %1{/ts}</span>
+        </a>
+      </div>
+    {/if}
   {/if}
+
+  <p class="cro-kruimel"><a href="{$dashboardUrl}">&larr; {ts}Back to CiviRules Optimize{/ts}</a></p>
 
 </div>
 
