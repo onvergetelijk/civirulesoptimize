@@ -75,11 +75,10 @@ class NoActiveActions extends AbstractCheck {
             . 'log row for each. If that log is not being used as an audit trail, disable the rule.', $stats['count'])
           : 'Disable the rule, or give it the action it was meant to have.')
         ->withDetails([
-          'Trigger'           => $rule['trigger_label'],
-          'Conditions'        => count($conditions),
+          'Trigger'            => $rule['trigger_label'],
           'Actions configured' => $inactiveActions,
-          'Times fired ever'  => $stats['count'],
-          'Last fired'        => $stats['last'] ?: 'never',
+          'Times fired ever'   => $stats['count'],
+          'Last fired'         => $stats['last'] ? substr($stats['last'], 0, 10) : 'never',
         ])
         ->withSaving($saving > 0 ? $saving : NULL)
         ->withFix('disable_rule', ['rule_id' => (int) $rule['id']],

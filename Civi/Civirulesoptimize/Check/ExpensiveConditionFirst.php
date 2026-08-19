@@ -108,27 +108,24 @@ class ExpensiveConditionFirst extends AbstractCheck {
         continue;
       }
 
+      // The message says the one thing that differs per rule: which condition
+      // runs before which. What the fix does, and why, is the same for every
+      // finding of this check and lives in the check's description — repeating
+      // it on forty rows makes the list unreadable without adding anything.
       $findings[] = $this->finding(Finding::SEVERITY_WARNING, $rule, sprintf(
-        '%s (%s) is evaluated first, before %s (%s) which could rule the rule out for a fraction of the cost.',
+        '%s runs before %s.',
         $first['label'] ?: $this->shortClass((string) $first['class_name']),
-        ConditionCost::describe((string) $first['class_name']),
-        $cheaper['label'] ?: $this->shortClass((string) $cheaper['class_name']),
-        ConditionCost::describe((string) $cheaper['class_name'])
+        $cheaper['label'] ?: $this->shortClass((string) $cheaper['class_name'])
       ))
-        ->withHint(sprintf('Swap the two so the cheap condition runs first. Every write on this '
-          . 'trigger that the cheap condition rejects then skips the expensive one — at least %.1f ms '
-          . 'per write for each rejection, and more where the expensive condition loads a whole '
-          . 'entity. The rule keeps behaving exactly the same: in an AND chain the order decides how '
-          . 'soon evaluation stops, not the outcome.', max($saving, 0)))
         ->withDetails([
-          'Trigger'            => $rule['trigger_label'],
-          'Evaluated first'    => sprintf('%s — %s',
-            $this->shortClass((string) $first['class_name']), ConditionCost::describe((string) $first['class_name'])),
-          'Cheaper condition'  => sprintf('%s — %s (position %d)',
-            $this->shortClass((string) $cheaper['class_name']), ConditionCost::describe((string) $cheaper['class_name']),
-            $cheaperPosition),
-          'Estimated saving'   => sprintf('at least %.1f ms per write that the cheap condition rejects', max($saving, 0)),
-          'Conditions in rule' => count($conditions),
+          'Trigger'    => $rule['trigger_label'],
+          'Runs first' => sprintf('%s (%s)',
+            $this->shortClass((string) $first['class_name']),
+            ConditionCost::describeShort((string) $first['class_name'])),
+          'Could go first' => sprintf('%s (%s), now %d of %d',
+            $this->shortClass((string) $cheaper['class_name']),
+            ConditionCost::describeShort((string) $cheaper['class_name']),
+            $cheaperPosition, count($conditions)),
         ])
         ->withSaving($saving)
         ->withFix('swap_condition_weights', [

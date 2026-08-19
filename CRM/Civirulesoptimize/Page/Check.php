@@ -18,6 +18,11 @@ class CRM_Civirulesoptimize_Page_Check extends CRM_Core_Page {
   public function run() {
     $name = CRM_Utils_Request::retrieve('name', 'String', $this, TRUE);
 
+    if (Analyzer::handleRescanRequest()) {
+      CRM_Core_Session::setStatus(
+        E::ts('Analysed again just now.'), E::ts('Up to date'), 'success');
+    }
+
     $analyzer = new Analyzer();
     $checks = $analyzer->getChecks();
     if (!isset($checks[$name])) {
@@ -65,6 +70,8 @@ class CRM_Civirulesoptimize_Page_Check extends CRM_Core_Page {
     $this->assign('fixAllUrl', CRM_Utils_System::url('civicrm/civirulesoptimize/fixall',
       ['scope' => BulkFix::SCOPE_CHECK, 'target' => $name]));
     $this->assign('dashboardUrl', CRM_Utils_System::url('civicrm/civirulesoptimize'));
+
+    $this->assign('rescanUrl', CRM_Utils_System::url('civicrm/civirulesoptimize/check', ['name' => $name, 'rescan' => 1]));
 
     return parent::run();
   }

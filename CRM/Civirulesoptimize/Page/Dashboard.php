@@ -45,6 +45,11 @@ class CRM_Civirulesoptimize_Page_Dashboard extends CRM_Core_Page {
         E::ts('CiviRules Optimize'), 'alert');
     }
 
+    if (Analyzer::handleRescanRequest()) {
+      CRM_Core_Session::setStatus(
+        E::ts('Analysed again just now.'), E::ts('Up to date'), 'success');
+    }
+
     $analyzer = new Analyzer();
     $findings = $analyzer->run();
 
@@ -75,6 +80,8 @@ class CRM_Civirulesoptimize_Page_Dashboard extends CRM_Core_Page {
 
     $this->assign('undoEntries', UndoLog::tableExists() ? UndoLog::getGroupedEntries(8) : []);
     $this->assign('undoUrl', CRM_Utils_System::url('civicrm/civirulesoptimize/undo'));
+
+    $this->assign('rescanUrl', CRM_Utils_System::url('civicrm/civirulesoptimize', ['rescan' => 1]));
 
     return parent::run();
   }

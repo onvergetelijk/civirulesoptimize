@@ -7,7 +7,10 @@
 
 <div class="crm-block crm-content-block civirulesoptimize">
 
-  <p class="cro-kruimel"><a href="{$dashboardUrl}">&larr; {ts}CiviRules Optimize{/ts}</a></p>
+  <p class="cro-kruimel">
+    <a href="{$dashboardUrl}">&larr; {ts}CiviRules Optimize{/ts}</a>
+    <a class="cro-rescan" href="{$rescanUrl}" title="{ts}The analysis runs fresh on every visit; this also clears the cached condition-cost estimates.{/ts}"><i class="crm-i fa-refresh" aria-hidden="true"></i> {ts}Analyse again{/ts}</a>
+  </p>
 
   <div class="cro-uitleg">
     <p>{$categoryIntro}</p>
@@ -79,13 +82,10 @@
               </td>
               <td>
                 <p class="cro-bevinding-melding">{$finding.message}</p>
-                {if $finding.hint}<p class="cro-bevinding-hint">{$finding.hint}</p>{/if}
                 {if $finding.details}
-                  <table class="cro-details">
-                    {foreach from=$finding.details key=label item=waarde}
-                      <tr><th>{$label}</th><td>{$waarde}</td></tr>
-                    {/foreach}
-                  </table>
+                  <p class="cro-feiten">
+                    {foreach from=$finding.details key=label item=waarde name=d}<span class="cro-feit"><span class="cro-feit-label">{$label}</span> {$waarde}</span>{if !$smarty.foreach.d.last}<span class="cro-scheid">&middot;</span>{/if}{/foreach}
+                  </p>
                 {/if}
               </td>
               <td class="cro-nowrap">

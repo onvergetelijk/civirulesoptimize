@@ -60,10 +60,8 @@ class DormantRule extends AbstractCheck {
         ->withHint('If the work has ended, disabling the rule takes its conditions off the write '
           . 'path. If it should still be firing, compare its conditions with the data they key on.')
         ->withDetails([
-          'Trigger'          => $rule['trigger_label'],
-          'Times fired ever' => $stats['count'],
-          'Last fired'       => $stats['last'],
-          'Silent for'       => $silentDays . ' days',
+          'Trigger'    => $rule['trigger_label'],
+          'Last fired' => substr((string) $stats['last'], 0, 10),
         ]);
     }
 

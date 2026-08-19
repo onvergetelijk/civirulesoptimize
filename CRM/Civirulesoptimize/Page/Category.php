@@ -26,6 +26,11 @@ class CRM_Civirulesoptimize_Page_Category extends CRM_Core_Page {
 
     CRM_Utils_System::setTitle(Analyzer::GROUP_LABELS[$name]);
 
+    if (Analyzer::handleRescanRequest()) {
+      CRM_Core_Session::setStatus(
+        E::ts('Analysed again just now.'), E::ts('Up to date'), 'success');
+    }
+
     $analyzer = new Analyzer();
     $checks = $analyzer->getChecks();
     $findings = $analyzer->run();
@@ -115,6 +120,8 @@ class CRM_Civirulesoptimize_Page_Category extends CRM_Core_Page {
     $this->assign('fixAllUrl', CRM_Utils_System::url('civicrm/civirulesoptimize/fixall',
       ['scope' => BulkFix::SCOPE_GROUP, 'target' => $name]));
     $this->assign('dashboardUrl', CRM_Utils_System::url('civicrm/civirulesoptimize'));
+
+    $this->assign('rescanUrl', CRM_Utils_System::url('civicrm/civirulesoptimize/category', ['name' => $name, 'rescan' => 1]));
 
     return parent::run();
   }

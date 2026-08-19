@@ -49,6 +49,19 @@ class ConditionCost {
    */
   const TIER_API = 3;
 
+  /**
+   * The same four tiers in two or three words, for use inside a list row.
+   *
+   * TIER_LABELS explains; these identify. On a page with forty findings the
+   * explanation belongs once at the top, not forty times in the evidence line.
+   */
+  const TIER_SHORT = [
+    self::TIER_FREE         => 'free',
+    self::TIER_QUERY        => '1 query',
+    self::TIER_API_FALLBACK => 'API only as fallback',
+    self::TIER_API          => 'API call',
+  ];
+
   const TIER_LABELS = [
     self::TIER_FREE         => 'free (reads trigger data only)',
     self::TIER_QUERY        => 'runs a query',
@@ -101,6 +114,13 @@ class ConditionCost {
 
   public static function describe(string $className): string {
     return self::TIER_LABELS[self::tier($className)];
+  }
+
+  /**
+   * Two or three words, for a list row rather than a paragraph.
+   */
+  public static function describeShort(string $className): string {
+    return self::TIER_SHORT[self::tier($className)];
   }
 
   /**

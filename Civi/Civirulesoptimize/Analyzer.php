@@ -188,4 +188,31 @@ class Analyzer {
     return $this->inventory;
   }
 
+  /**
+   * Handle a "re-analyse" request, and say whether one was made.
+   *
+   * WHAT THIS DOES AND DOES NOT DO. The findings themselves are never cached:
+   * every page load runs every check against the current rules, so a plain
+   * refresh already shows the truth. What *is* cached is the cost estimate per
+   * condition class, which is derived by reading source files — that survives
+   * for the life of the request, and across requests it is recomputed anyway.
+   *
+   * So the button is worth having for two honest reasons: it clears that
+   * estimate, which matters after installing an extension that adds conditions
+   * of its own, and it gives somebody who has just applied a fix a way to ask
+   * the question again without wondering whether they are looking at a stale
+   * page. It does not pretend to refresh something that was stale.
+   */
+  public static function handleRescanRequest(): bool {
+    if (empty($_GET['rescan'])) {
+      return FALSE;
+    }
+
+    ConditionCost::flush();
+    unset(\Civi::$statics['CRM_Civirules_BAO_CiviRulesRule']);
+    unset(\Civi::$statics['CRM_Civirules_BAO_Rule']);
+
+    return TRUE;
+  }
+
 }

@@ -102,7 +102,11 @@
 .civirulesoptimize .cro-ok { font-size: 0.8rem; color: var(--cro-clean); }
 
 /* ── detailpagina ─────────────────────────────────────────────────────── */
-.civirulesoptimize .cro-kruimel { font-size: 0.85rem; margin: 0 0 1rem; }
+.civirulesoptimize .cro-kruimel {
+  font-size: 0.85rem; margin: 0 0 1rem;
+  display: flex; gap: 1.25rem; align-items: center; flex-wrap: wrap;
+}
+.civirulesoptimize .cro-rescan { white-space: nowrap; }
 .civirulesoptimize .cro-uitleg {
   background: var(--cro-vlak);
   border: 1px solid var(--cro-lijn);
@@ -138,16 +142,22 @@
 .civirulesoptimize .cro-grijs { color: var(--cro-grijs); font-style: italic; }
 .civirulesoptimize tr.cro-ongedaan td { opacity: 0.55; }
 
-.civirulesoptimize .cro-bevinding-melding { font-weight: 600; margin: 0 0 0.35rem; }
-.civirulesoptimize .cro-bevinding-hint { font-size: 0.875rem; color: #444; margin: 0 0 0.6rem; max-width: 70ch; }
-.civirulesoptimize .cro-details {
-  font-size: 0.8125rem; border-collapse: collapse; background: var(--cro-vlak); width: auto;
+.civirulesoptimize .cro-bevinding-melding { font-weight: 600; margin: 0 0 0.25rem; }
+
+/* The evidence, as one running line rather than a two-column table: it saves
+   four to six lines of height per finding, and on a list of forty that is the
+   difference between scanning and scrolling. */
+.civirulesoptimize .cro-feiten {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: #555;
+  line-height: 1.5;
 }
-.civirulesoptimize .cro-details th {
-  text-align: left; font-weight: 400; color: var(--cro-grijs); padding: 0.25rem 1rem 0.25rem 0.6rem;
-  border: 0; text-transform: none; letter-spacing: 0; font-size: 0.8125rem;
-}
-.civirulesoptimize .cro-details td { padding: 0.25rem 0.6rem; border: 0; }
+.civirulesoptimize .cro-feit-label { color: var(--cro-grijs); }
+.civirulesoptimize .cro-scheid { color: #bbb; margin: 0 0.4rem; }
+
+/* Rows get tighter too: the message and its evidence are two lines, not five. */
+.civirulesoptimize .cro-tabel td { padding: 0.6rem 1.5rem; }
 
 .civirulesoptimize .cro-knop-primair { margin-top: 0.25rem; }
 .civirulesoptimize .cro-rapportlink { display: inline-block; font-size: 0.85rem; margin: 0.5rem 0; }

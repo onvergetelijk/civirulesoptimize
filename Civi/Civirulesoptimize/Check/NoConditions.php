@@ -53,7 +53,6 @@ class NoConditions extends AbstractCheck {
         ->withHint('If that is what you want, nothing to do. If not, add the condition that was '
           . 'meant to narrow it down.')
         ->withDetails([
-          'Trigger'          => $rule['trigger_label'],
           'Actions'          => implode(', ', array_map(function ($action) {
             return $action['label'] ?: $action['name'];
           }, $actions)),

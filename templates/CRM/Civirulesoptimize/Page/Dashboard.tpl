@@ -18,6 +18,7 @@
         <strong>{$ruleStats.total}</strong> {ts}rules configured{/ts} &middot;
         <strong>{$ruleStats.active}</strong> {ts}enabled{/ts} &middot;
         <strong>{$ruleStats.write_path}</strong> {ts}evaluated during writes{/ts}
+        &middot; <a class="cro-rescan" href="{$rescanUrl}" title="{ts}The analysis runs fresh on every visit; this also clears the cached condition-cost estimates.{/ts}"><i class="crm-i fa-refresh" aria-hidden="true"></i> {ts}Analyse again{/ts}</a>
       </p>
     </div>
 

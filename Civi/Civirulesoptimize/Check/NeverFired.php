@@ -65,9 +65,8 @@ class NeverFired extends AbstractCheck {
 
       $conditions = Inventory::activeConditions($rule);
       $findings[] = $this->finding(Finding::SEVERITY_NOTICE, $rule, sprintf(
-        'Never fired%s, and evaluates %d condition%s on every "%s" event.',
-        $ageDays !== NULL ? sprintf(' in the %d days since it was created', $ageDays) : '',
-        count($conditions), count($conditions) === 1 ? '' : 's', $rule['trigger_label']
+        'Never fired%s.',
+        $ageDays !== NULL ? sprintf(', and it was created %s days ago', number_format($ageDays)) : ''
       ))
         ->withHint('Check whether it is waiting for something seasonal, or whether it was meant to '
           . 'have fired by now. Look at the correctness findings first: a rule that is silently '
@@ -75,8 +74,7 @@ class NeverFired extends AbstractCheck {
           . 'write path.')
         ->withDetails([
           'Trigger'    => $rule['trigger_label'],
-          'Created'    => $rule['created_date'] ?: 'unknown',
-          'Age'        => $ageDays !== NULL ? $ageDays . ' days' : 'unknown',
+          'Created'    => $rule['created_date'] ? substr($rule['created_date'], 0, 10) : 'unknown',
           'Conditions' => count($conditions),
           'Actions'    => count(Inventory::activeActions($rule)),
         ]);
