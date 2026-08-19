@@ -38,15 +38,22 @@ class ConditionCost {
   const TIER_QUERY = 1;
 
   /**
-   * Goes through the API kernel, or loops over entities. An order of magnitude
-   * more expensive than a plain query.
+   * Reads its field from the trigger data and only calls the API when that
+   * field is missing. Cheap almost always, expensive occasionally.
    */
-  const TIER_API = 2;
+  const TIER_API_FALLBACK = 2;
+
+  /**
+   * Goes through the API kernel on every evaluation, or loops over entities.
+   * An order of magnitude more expensive than a plain query.
+   */
+  const TIER_API = 3;
 
   const TIER_LABELS = [
-    self::TIER_FREE  => 'free (reads trigger data only)',
-    self::TIER_QUERY => 'runs a query',
-    self::TIER_API   => 'calls the API kernel',
+    self::TIER_FREE         => 'free (reads trigger data only)',
+    self::TIER_QUERY        => 'runs a query',
+    self::TIER_API_FALLBACK => 'usually free, calls the API only when the trigger data is incomplete',
+    self::TIER_API          => 'calls the API kernel on every evaluation',
   ];
 
   /**
@@ -64,9 +71,10 @@ class ConditionCost {
    * than oversells.
    */
   const TIER_MILLISECONDS = [
-    self::TIER_FREE  => 0.001,
-    self::TIER_QUERY => 0.1,
-    self::TIER_API   => 1.8,
+    self::TIER_FREE         => 0.001,
+    self::TIER_QUERY        => 0.1,
+    self::TIER_API_FALLBACK => 0.1,
+    self::TIER_API          => 1.8,
   ];
 
   /**
@@ -123,10 +131,25 @@ class ConditionCost {
       '::get(FALSE)',
       '->execute()',
     ];
+    $callsApi = FALSE;
     foreach ($apiPatterns as $pattern) {
       if (strpos($source, $pattern) !== FALSE) {
-        return self::TIER_API;
+        $callsApi = TRUE;
+        break;
       }
+    }
+
+    if ($callsApi) {
+      // Does it call the API every time, or only when the trigger data turns
+      // out not to hold the field it wants? That distinction is the whole
+      // difference between the two conditions measured on the reference site:
+      //
+      //   Activity_StatusChanged  civicrm_api3('Activity','getsingle')  always   15.75 ms
+      //   Activity_Type           Activity::get() inside if (empty(...))  rarely   0.001 ms
+      //
+      // Both "call the API" if you only grep for it. Only one of them is worth
+      // moving to the back of a condition chain.
+      return self::isApiOnlyAFallback($source) ? self::TIER_API_FALLBACK : self::TIER_API;
     }
 
     // Its own SQL, or a DAO lookup.
@@ -147,35 +170,165 @@ class ConditionCost {
   }
 
   /**
-   * The source of the class itself plus any parents up to (but not including)
-   * the CiviRules base classes.
+   * Is every API call in this source guarded by a "do I already have it?" test?
    *
-   * A condition often inherits its real work — Activity_StatusChanged is a thin
-   * subclass whose expensive getFieldValue() sits one level up — so stopping at
-   * the class itself would miss exactly the cases worth finding.
+   * A condition that reads its field from the trigger data and only falls back
+   * to the API when that field is absent behaves like a cheap condition almost
+   * all of the time. One that calls the API unconditionally does not.
+   *
+   * The test is deliberately conservative: a single unguarded call anywhere is
+   * enough to treat the whole condition as expensive. Over-reporting a cheap
+   * condition costs somebody a moment's thought; under-reporting an expensive
+   * one costs them the milliseconds this extension exists to find.
    */
+  private static function isApiOnlyAFallback(string $source): bool {
+    $lines = preg_split('/\R/', $source);
+    $guardDepth = NULL;
+    $depth = 0;
+
+    foreach ($lines as $line) {
+      $isGuard = (bool) preg_match('/\bif\s*\(.*(empty\s*\(|!\s*isset\s*\(|!\s*array_key_exists\s*\(|===\s*NULL|== NULL)/i', $line);
+
+      // Track brace depth. Crude, but a condition method is a handful of lines
+      // and this only has to tell "inside an if" from "not inside an if".
+      $opened = substr_count($line, '{');
+      $closed = substr_count($line, '}');
+
+      if (self::lineCallsApi($line) && $guardDepth === NULL) {
+        return FALSE;
+      }
+
+      if ($isGuard && $guardDepth === NULL && $opened > 0) {
+        $guardDepth = $depth;
+      }
+
+      $depth += $opened - $closed;
+
+      if ($guardDepth !== NULL && $depth <= $guardDepth) {
+        $guardDepth = NULL;
+      }
+    }
+
+    return TRUE;
+  }
+
+  private static function lineCallsApi(string $line): bool {
+    foreach (['civicrm_api3(', 'civicrm_api4(', 'civicrm_api(', '::get(FALSE)', '->execute()', 'Api4\\'] as $pattern) {
+      if (strpos($line, $pattern) !== FALSE) {
+        return TRUE;
+      }
+    }
+    return FALSE;
+  }
+
+  /**
+   * The source of the methods that actually run while a condition is evaluated.
+   *
+   * NOT the whole class. Nearly every CiviRules condition has a
+   * userFriendlyConditionParams() that fetches labels through the API so the
+   * rule reads nicely in the editing screen — code that runs when somebody
+   * looks at the rule, never when it fires. Scanning the whole class marks
+   * those conditions as expensive and buries the ones that genuinely are:
+   * measured on the reference site, CRM_CivirulesConditions_Activity_Type came
+   * out as an API condition on the strength of its label helper, while
+   * evaluating it costs 0.001 ms.
+   *
+   * So the scan starts at isConditionValid() — the one method
+   * CRM_Civirules_Engine::checkCondition() calls — and follows the methods that
+   * calls, a couple of levels deep, across the whole inheritance chain.
+   */
+  /**
+   * Classes not worth following into: their cost is already recognised by the
+   * patterns above, and walking into CiviCRM's DAO layer would pull in half the
+   * codebase for no extra information.
+   */
+  const DO_NOT_FOLLOW = [
+    'CRM_Core_DAO',
+    'CRM_Core_Session',
+    'CRM_Utils_Array',
+    'CRM_Utils_String',
+    'CRM_Utils_Type',
+    'CRM_Utils_Date',
+    'CRM_Core_PseudoConstant',
+  ];
+
   private static function readSource(string $className): string {
     $source = '';
-    $reflection = new \ReflectionClass($className);
-    $baseClasses = [
-      'CRM_Civirules_Condition',
-      'CRM_Civirules_Action',
-    ];
+    // Each item is [class, method]. Starting point: the one method the engine
+    // calls, CRM_Civirules_Engine::checkCondition() -> isConditionValid().
+    $pending = [[$className, 'isConditionValid']];
+    $seen = [];
+    $depth = 0;
 
-    while ($reflection && !in_array($reflection->getName(), $baseClasses, TRUE)) {
-      $file = $reflection->getFileName();
-      if ($file && is_readable($file)) {
-        $lines = @file($file);
-        if ($lines !== FALSE) {
-          $start = max(0, $reflection->getStartLine() - 1);
-          $length = $reflection->getEndLine() - $start;
-          $source .= implode('', array_slice($lines, $start, $length));
+    while ($pending && $depth < 4) {
+      $next = [];
+      foreach ($pending as [$class, $methodName]) {
+        $key = $class . '::' . $methodName;
+        if (isset($seen[$key]) || in_array($class, self::DO_NOT_FOLLOW, TRUE) || !class_exists($class)) {
+          continue;
+        }
+        $seen[$key] = TRUE;
+
+        $body = self::readMethod(new \ReflectionClass($class), $methodName);
+        if ($body === '') {
+          continue;
+        }
+        $source .= $body;
+
+        // Calls on itself: a thin isConditionValid() delegating to an expensive
+        // getFieldValue() is the common shape.
+        if (preg_match_all('/(?:\$this->|self::|static::)([a-zA-Z_][a-zA-Z0-9_]*)\s*\(/', $body, $matches)) {
+          foreach ($matches[1] as $called) {
+            $next[] = [$class, $called];
+          }
+        }
+
+        // Static calls into helper classes. CiviRules keeps real work in these —
+        // Contact_InGroup does its group lookup through
+        // CRM_CivirulesConditions_Utils_GroupContact::isContactInGroup(), and a
+        // scan that stops at the condition class would call it free.
+        if (preg_match_all('/\b(CRM_[A-Za-z0-9_]+)::([a-zA-Z_][a-zA-Z0-9_]*)\s*\(/', $body, $matches, PREG_SET_ORDER)) {
+          foreach ($matches as $match) {
+            $next[] = [$match[1], $match[2]];
+          }
         }
       }
-      $reflection = $reflection->getParentClass();
+      $pending = $next;
+      $depth++;
     }
 
     return $source;
+  }
+
+  /**
+   * The source of one method, taken from the class that actually declares it —
+   * which may be a parent, and that is exactly the case worth catching.
+   */
+  private static function readMethod(\ReflectionClass $reflection, string $methodName): string {
+    if (!$reflection->hasMethod($methodName)) {
+      return '';
+    }
+
+    try {
+      $method = $reflection->getMethod($methodName);
+    }
+    catch (\ReflectionException $e) {
+      return '';
+    }
+
+    $file = $method->getFileName();
+    if (!$file || !is_readable($file)) {
+      return '';
+    }
+    $lines = @file($file);
+    if ($lines === FALSE) {
+      return '';
+    }
+
+    $start = max(0, $method->getStartLine() - 1);
+    $length = $method->getEndLine() - $start;
+
+    return implode('', array_slice($lines, $start, $length));
   }
 
   /**

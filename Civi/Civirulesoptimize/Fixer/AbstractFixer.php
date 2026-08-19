@@ -49,6 +49,14 @@ abstract class AbstractFixer implements FixerInterface {
   protected $ruleId;
 
   /**
+   * Duplicate weights present before the fix, so verify() can tell an existing
+   * problem from one this fix would create.
+   *
+   * @var int|null
+   */
+  private $duplicateWeightsBefore;
+
+  /**
    * Record and apply one column change.
    *
    * Everything a fixer writes goes through here, so the undo log is complete
@@ -101,6 +109,7 @@ abstract class AbstractFixer implements FixerInterface {
   public function run(array $params, string $description, ?string $checkName = NULL): int {
     $this->validateParams($params);
     $this->ruleId = $this->resolveRuleId($params);
+    $this->duplicateWeightsBefore = $this->countDuplicateWeights();
 
     $transaction = new \CRM_Core_Transaction();
     try {
@@ -201,21 +210,31 @@ abstract class AbstractFixer implements FixerInterface {
       }
     }
 
-    // Invariant 2: this fix introduced no duplicate weights.
-    foreach ($this->changes as $change) {
-      if ($change['table'] !== 'civirule_rule_condition' || $change['column'] !== 'weight') {
-        continue;
-      }
-      $clashes = (int) \CRM_Core_DAO::singleValueQuery(
-        'SELECT COUNT(*) FROM civirule_rule_condition WHERE weight = %1 AND id <> %2',
-        [1 => [(int) $change['new'], 'Integer'], 2 => [(int) $change['id'], 'Integer']]);
-      if ($clashes > 0) {
-        $problems[] = sprintf('weight %d would be shared with %d other condition(s)',
-          (int) $change['new'], $clashes);
-      }
+    // Invariant 2: this fix introduced no NEW duplicate weights.
+    //
+    // Not "no duplicates at all": a site can already have two conditions
+    // sharing a weight — CiviRules only enforces uniqueness on save, so any row
+    // written outside the UI can leave one behind. Refusing to fix a rule
+    // because of a duplicate somewhere else in the table would make the tool
+    // useless on exactly the sites that need it. What matters is that this fix
+    // does not add one, which a weight swap guarantees by construction.
+    $duplicatesAfter = $this->countDuplicateWeights();
+    if ($this->duplicateWeightsBefore !== NULL && $duplicatesAfter > $this->duplicateWeightsBefore) {
+      $problems[] = sprintf('this would create %d new duplicate weight(s)',
+        $duplicatesAfter - $this->duplicateWeightsBefore);
     }
 
     return $problems;
+  }
+
+  /**
+   * How many weight values are shared by more than one condition, table-wide.
+   */
+  private function countDuplicateWeights(): int {
+    return (int) \CRM_Core_DAO::singleValueQuery(
+      'SELECT COUNT(*) FROM (
+         SELECT weight FROM civirule_rule_condition GROUP BY weight HAVING COUNT(*) > 1
+       ) duplicates');
   }
 
 }

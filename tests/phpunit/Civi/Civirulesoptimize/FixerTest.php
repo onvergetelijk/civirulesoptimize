@@ -2,8 +2,7 @@
 
 namespace Civi\Civirulesoptimize;
 
-use Civi\Test;
-use Civi\Test\HeadlessInterface;
+use Civi\Test\EndToEndInterface;
 use Civi\Test\TransactionalInterface;
 use PHPUnit\Framework\TestCase;
 
@@ -14,21 +13,31 @@ use PHPUnit\Framework\TestCase;
  * the check notices it, applies the fix, confirms the finding is gone and the
  * database says what it should, and then undoes it.
  *
- * @group headless
+ * WHY END-TO-END AND NOT HEADLESS. A headless test rebuilds the database from
+ * scratch, which means it can only be run against a dedicated test database —
+ * and it needs CIVICRM_UF=UnitTests, which a normal site's civicrm.settings.php
+ * does not offer. Running these tests then requires a buildkit, and running them
+ * carelessly costs you a database.
+ *
+ * EndToEndInterface with TransactionalInterface runs against the site that is
+ * already there and rolls every test back afterwards. It needs no special
+ * environment, it cannot wipe anything, and the rules these tests create never
+ * outlive the test. The trade-off is that the tests see whatever rules the site
+ * already has, so every assertion below is scoped to the rule the test itself
+ * created.
+ *
+ * @group e2e
  */
-class FixerTest extends TestCase implements HeadlessInterface, TransactionalInterface {
+class FixerTest extends TestCase implements EndToEndInterface, TransactionalInterface {
 
   /**
    * @var int
    */
   private $ruleId;
 
-  public function setUpHeadless(): Test\CiviEnvBuilder {
-    return Test::headless()
-      ->installMe(__DIR__)
-      ->install('org.civicoop.civirules')
-      ->apply();
-  }
+  // No setUpBeforeClass: CiviTestListener (registered in phpunit.xml.dist) boots
+  // CiviCRM for the interfaces above and wraps each test in the transaction that
+  // TransactionalInterface asks for.
 
   public function tearDown(): void {
     ConditionCost::flush();

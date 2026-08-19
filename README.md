@@ -99,20 +99,39 @@ the `administer CiviRules` permission — the same one the rules themselves need
 
 The reordering advice needs to know which conditions are expensive. Timing them for real
 would mean firing writes against a live database, which is not something a dashboard should
-do — so `Civi\Civirulesoptimize\ConditionCost` reads the condition's source instead,
-including the parent classes it inherits its work from, and sorts it into one of three
-tiers:
+do — so `Civi\Civirulesoptimize\ConditionCost` reads the condition's source instead and
+sorts it into one of four tiers:
 
 | Tier | Recognised by | Measured cost on the reference site |
 |---|---|---|
 | free | answers from the trigger data | ~0.001 ms |
 | query | runs its own SQL or a DAO lookup | ~0.1 ms |
-| API | calls `civicrm_api3`/`civicrm_api4` or the APIv4 entity classes | 1.8 ms – 15.8 ms |
+| API as fallback | reads the trigger data, calls the API only when the field is missing | ~0.001 ms in practice |
+| API | calls `civicrm_api3`/`civicrm_api4` on every evaluation | 1.8 ms – 15.8 ms |
+
+Three things make the estimate more careful than a grep for `civicrm_api`:
+
+* **It follows the evaluation path, not the whole class.** Nearly every condition has a
+  `userFriendlyConditionParams()` that fetches labels through the API so the rule reads
+  nicely in the editing screen — code that runs when somebody *looks* at the rule, never
+  when it fires. The scan starts at `isConditionValid()` and follows what that calls,
+  including into helper classes: `Contact_InGroup` does its real work in
+  `CRM_CivirulesConditions_Utils_GroupContact`, and a scan stopping at the condition class
+  would call it free.
+* **It distinguishes an unconditional API call from a fallback.** `Activity_StatusChanged`
+  calls `civicrm_api3('Activity', 'getsingle')` every single time (15.75 ms).
+  `Activity_Type` reads the type from the trigger data and only calls the API when that
+  field is absent (0.001 ms). Both "call the API" if you only grep; only one is worth
+  moving.
+* **It has a floor.** A reordering is only reported when it saves at least 1 ms per
+  avoided evaluation. Without that the dashboard reports every 0.1 ms condition sitting in
+  front of a 0.001 ms one — true, worthless, and numerous enough to bury the findings that
+  pay for themselves.
 
 Reading the source rather than keeping a list of known-expensive classes means this works
-for conditions from any extension, including your own. It is an estimate and the dashboard
-says so; the advice only ever rests on the difference between tiers, never on the exact
-figure.
+for conditions from any extension, including your own. When a class cannot be loaded or
+read, it is treated as free: advice to reorder somebody's rules should never rest on an
+estimate we cannot substantiate.
 
 ## Fixes, and what makes them safe
 
@@ -216,12 +235,17 @@ cv api4 Setting.set +v civirulesoptimize_disabled_checks='["dormant_rule","never
 
 ### Running the tests
 
-The suite in `tests/phpunit` is headless: `Civi\Test::headless()` builds a database from
-scratch, so it must be pointed at a **dedicated test database**, never at a site you care
-about. With a buildkit-style setup:
+The suite in `tests/phpunit` runs **end-to-end**: it uses the site that is already
+configured, and `TransactionalInterface` rolls every test back afterwards. That needs no
+special environment and cannot wipe anything — unlike a headless suite, which rebuilds the
+database from scratch and therefore needs a dedicated test database and
+`CIVICRM_UF=UnitTests`, which a normal site's `civicrm.settings.php` does not offer.
+
+Run it from the site's web root, so `cv` can find `civicrm.settings.php`:
 
 ```bash
-cv env:test -- phpunit9 --group headless
+cd /path/to/web
+phpunit9 --configuration /path/to/civirulesoptimize/phpunit.xml.dist --group e2e
 ```
 
 The tests cover what matters most: that each check notices the state it is meant to notice,

@@ -3,19 +3,32 @@
          xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/9.3/phpunit.xsd"
          bootstrap="tests/phpunit/bootstrap.php"
          colors="true"
+         backupGlobals="false"
+         backupStaticAttributes="false"
          convertErrorsToExceptions="true"
          convertNoticesToExceptions="true"
          convertWarningsToExceptions="true"
+         processIsolation="false"
          stopOnFailure="false">
   <testsuites>
     <testsuite name="CiviRules Optimize">
-      <directory>tests/phpunit</directory>
+      <directory>./tests/phpunit</directory>
     </testsuite>
   </testsuites>
-  <filter>
-    <whitelist addUncoveredFilesFromWhitelist="true">
-      <directory suffix=".php">Civi</directory>
-      <directory suffix=".php">CRM</directory>
-    </whitelist>
-  </filter>
+  <!--
+    CiviTestListener boots CiviCRM for the interfaces a test declares, and opens
+    and rolls back the transaction for TransactionalInterface. Without it the
+    tests have no database connection at all.
+  -->
+  <listeners>
+    <listener class="Civi\Test\CiviTestListener">
+      <arguments/>
+    </listener>
+  </listeners>
+  <coverage>
+    <include>
+      <directory suffix=".php">./Civi</directory>
+      <directory suffix=".php">./CRM</directory>
+    </include>
+  </coverage>
 </phpunit>

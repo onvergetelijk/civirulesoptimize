@@ -27,6 +27,17 @@ use Civi\Civirulesoptimize\Inventory;
  */
 class ExpensiveConditionFirst extends AbstractCheck {
 
+  /**
+   * Below this, reordering is not worth anybody's attention.
+   *
+   * Without a floor the check reports every rule where a condition costing
+   * 0.1 ms sits in front of one costing 0.001 ms — technically true, worth
+   * nothing, and enough of them to bury the cases that pay for themselves. On
+   * the reference site the floor is the difference between 30 findings and the
+   * handful that actually matter.
+   */
+  const MIN_SAVING_MS = 1.0;
+
   public function getName(): string {
     return 'expensive_condition_first';
   }
@@ -84,6 +95,9 @@ class ExpensiveConditionFirst extends AbstractCheck {
 
       $saving = ConditionCost::milliseconds((string) $first['class_name'])
         - ConditionCost::milliseconds((string) $cheaper['class_name']);
+      if ($saving < self::MIN_SAVING_MS) {
+        continue;
+      }
 
       $findings[] = $this->finding(Finding::SEVERITY_WARNING, $rule, sprintf(
         '%s (%s) is evaluated first, before %s (%s) which could rule the rule out for a fraction of the cost.',
