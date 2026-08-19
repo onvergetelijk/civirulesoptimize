@@ -38,11 +38,15 @@
     <namespace>CRM/Civirulesoptimize</namespace>
     <format>25.01.1</format>
   </civix>
+  <!--
+    Only the two mixins CiviCRM core actually ships. The smarty and setting-php
+    mixins are files an extension is expected to carry in mixin/ — when they are
+    missing the templates and settings fail late and quietly, so this extension
+    registers both itself in civirulesoptimize.php instead.
+  -->
   <mixins>
     <mixin>menu-xml@1.0.0</mixin>
     <mixin>mgd-php@1.0.0</mixin>
-    <mixin>setting-php@1.0.0</mixin>
-    <mixin>smarty@1.0.3</mixin>
   </mixins>
   <upgrader>CRM_Civirulesoptimize_Upgrader</upgrader>
 </extension>

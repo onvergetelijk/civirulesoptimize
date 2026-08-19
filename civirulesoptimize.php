@@ -13,6 +13,64 @@ use CRM_Civirulesoptimize_ExtensionUtil as E;
  */
 function civirulesoptimize_civicrm_config(&$config): void {
   _civirulesoptimize_civix_civicrm_config($config);
+  _civirulesoptimize_register_templates();
+}
+
+/**
+ * Put this extension's templates/ directory on Smarty's search path.
+ *
+ * Civix writes `<mixin>smarty@1.0.3</mixin>` into info.xml and leaves it at
+ * that, which is fine on a site that has the mixin — but that mixin is not part
+ * of CiviCRM core, it is a file the extension is expected to ship in mixin/.
+ * When it is absent, the classes still load, the page callback still runs, and
+ * the failure only appears at the very last step, as
+ * "Unable to load 'file:CRM/Civirulesoptimize/Page/Dashboard.tpl'" — a 500 that
+ * says nothing about its cause.
+ *
+ * Registering the directory here removes that dependency entirely. It costs an
+ * array merge per request and works on every version this extension supports.
+ */
+function _civirulesoptimize_register_templates(): void {
+  $dir = __DIR__ . DIRECTORY_SEPARATOR . 'templates';
+  if (!is_dir($dir)) {
+    return;
+  }
+
+  $smarty = CRM_Core_Smarty::singleton();
+  // Smarty 2 kept the directories in a property; 3 and later use accessors.
+  $isSmarty2 = isset($smarty->_version) && version_compare($smarty->_version, 3, '<');
+  $dirs = (array) ($isSmarty2 ? $smarty->template_dir : $smarty->getTemplateDir());
+
+  // Ours first, so an extension can override a core template if it ever needs to.
+  array_unshift($dirs, $dir);
+  $dirs = array_unique(array_map(function ($path) {
+    return rtrim(str_replace(DIRECTORY_SEPARATOR, '/', $path), '/') . '/';
+  }, $dirs));
+
+  if ($isSmarty2) {
+    $smarty->template_dir = $dirs;
+  }
+  else {
+    $smarty->setTemplateDir($dirs);
+  }
+}
+
+/**
+ * Implements hook_civicrm_alterSettingsFolders().
+ *
+ * Same reasoning as the template directory above: civix declares
+ * `<mixin>setting-php@1.0.0</mixin>` and expects the extension to ship that
+ * mixin, and when it is not there the settings silently resolve to NULL instead
+ * of their declared defaults. Registering the folder here makes
+ * settings/*.setting.php work regardless.
+ *
+ * @link https://docs.civicrm.org/dev/en/latest/hooks/hook_civicrm_alterSettingsFolders/
+ */
+function civirulesoptimize_civicrm_alterSettingsFolders(&$metaDataFolders = NULL): void {
+  $settingsDir = __DIR__ . DIRECTORY_SEPARATOR . 'settings';
+  if (is_dir($settingsDir) && !in_array($settingsDir, (array) $metaDataFolders, TRUE)) {
+    $metaDataFolders[] = $settingsDir;
+  }
 }
 
 /**
