@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<menu>
+  <item>
+    <path>civicrm/civirulesoptimize</path>
+    <page_callback>CRM_Civirulesoptimize_Page_Dashboard</page_callback>
+    <title>CiviRules Optimize</title>
+    <access_arguments>administer CiviCRM; administer CiviRules</access_arguments>
+  </item>
+  <item>
+    <path>civicrm/civirulesoptimize/fix</path>
+    <page_callback>CRM_Civirulesoptimize_Form_Fix</page_callback>
+    <title>Apply fix</title>
+    <access_arguments>administer CiviCRM; administer CiviRules</access_arguments>
+  </item>
+  <item>
+    <path>civicrm/civirulesoptimize/undo</path>
+    <page_callback>CRM_Civirulesoptimize_Form_Undo</page_callback>
+    <title>Undo change</title>
+    <access_arguments>administer CiviCRM; administer CiviRules</access_arguments>
+  </item>
+</menu>
