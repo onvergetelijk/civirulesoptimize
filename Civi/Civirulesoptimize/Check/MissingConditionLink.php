@@ -31,9 +31,19 @@ class MissingConditionLink extends AbstractCheck {
   }
 
   public function getDescription(): string {
-    return 'The engine evaluates conditions in weight order and needs an AND or OR on every '
-      . 'condition after the first. When one is missing the rule evaluates to FALSE every time '
-      . 'and never fires, without any visible error.';
+    return 'This is the quietest way a CiviRules rule can die. The engine always evaluates the '
+      . 'first condition, then switches on the AND/OR link for every condition after it. An empty '
+      . 'link falls through to the default branch, which logs a message nobody reads and sets the '
+      . 'whole rule to FALSE.'
+      . "\n\n"
+      . 'Nothing else shows it. The rule stays enabled, the rules screen looks normal, the '
+      . 'conditions look right — and the rule has simply not fired since. It usually happens when '
+      . 'conditions are added by cloning a rule, or by a script that leaves the link empty.'
+      . "\n\n"
+      . 'The fix sets the link to AND, which restores the reading the rule almost certainly had '
+      . 'when it was built: every condition must hold. AND can only ever narrow a rule, so it '
+      . 'cannot make one fire where it did not before. Do check what these rules were supposed to '
+      . 'be doing in the meantime — whatever it was, it has not happened.';
   }
 
   public function getGroup(): string {

@@ -12,9 +12,23 @@ It answers three questions about the rules on your site:
 3. **Which rules is nobody using?** Rules that have never fired, rules that stopped firing a
    year ago, rules that are exact duplicates of each other.
 
+## How it is laid out
+
+Three levels, because a site with a hundred rules produces hundreds of findings and they do
+not all deserve the same attention:
+
+1. **The dashboard** — three categories, how many findings each holds, what fixing them is
+   estimated to save per write, and a **Fix all in this category** button. Plus one button
+   that fixes everything safely fixable across all three.
+2. **The category report** — every finding in one category, check by check, each with its own
+   explanation above its findings. This is the page to read end to end, or print, or send to
+   whoever has to decide.
+3. **The check page** — one kind of problem at a time, for when you are working through it.
+
 Findings that can be repaired safely have a **Fix this** button. Everything else comes with
-an explanation of what to do by hand. Every fix shows a preview first, runs in a
-transaction, verifies its own result, and can be undone from the same page.
+an explanation of what to do by hand. Every fix — single or bulk — shows a preview first,
+runs in a transaction, verifies its own result, and can be undone afterwards. A bulk run is
+undone in one go.
 
 ## Why this exists
 
@@ -155,6 +169,22 @@ so switching it off removes work without removing behaviour. The fixer re-checks
 itself rather than trusting the finding, because someone may have enabled an action in the
 meantime.
 
+### Fixing in bulk
+
+**Fix all** exists at three levels: one check, one category, or everything. It is built to be
+boring:
+
+* **The plan is recomputed when you confirm**, not taken from the page you were looking at.
+  What gets fixed is what the checks report at that moment.
+* **Each fix still goes through its own fixer** — its own validation, its own transaction, its
+  own verification. There is no bulk shortcut that skips what a single fix would check.
+* **One failure does not take the rest down.** A rule somebody edited while the page was open
+  is skipped, reported by name, and the other thirty-nine are still repaired.
+* **The whole run shares one entry in the change log**, and undoing it reverses every change
+  in it.
+* Only findings a check has already marked as fixable are included. The bulk path can never
+  repair something the single path would not.
+
 Four things are true of every fix:
 
 * **It is previewed.** The confirmation screen lists the exact rows that will change, with
@@ -166,6 +196,17 @@ Four things are true of every fix:
   before and after.
 * **It can be undone** from the dashboard — and the undo refuses if a row has been changed
   by something else since, rather than overwriting that change.
+
+### Estimated saving
+
+The dashboard puts a millisecond figure next to the categories where one can honestly be
+given: the performance findings, where the saving is the cost of the condition evaluations
+that stop happening on every write, and the rules-with-no-actions findings, where it is the
+conditions that leave the write path entirely.
+
+There is deliberately no figure on the correctness findings. A rule that cannot fire is worth
+repairing because it does not work, not because of the milliseconds — putting a number there
+would invite the reader to weigh the wrong thing.
 
 ### Why the fixers use direct SQL
 

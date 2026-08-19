@@ -25,11 +25,15 @@ interface FixerInterface {
   /**
    * Apply the fix, verify it and log it so it can be undone.
    *
+   * @param string|null $batch
+   *   Groups this change with the others of a bulk run, so the whole run can be
+   *   undone in one go.
+   *
    * @return int the id of the undo record
    *
    * @throws \CRM_Core_Exception when anything goes wrong; nothing is committed.
    */
-  public function run(array $params, string $description, ?string $checkName = NULL): int;
+  public function run(array $params, string $description, ?string $checkName = NULL, ?string $batch = NULL): int;
 
   /**
    * A human-readable preview of what run() would do, shown on the confirmation

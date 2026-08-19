@@ -101,6 +101,18 @@ class Finding {
    */
   public $fixDescription = '';
 
+  /**
+   * Estimated milliseconds saved per write once this finding is fixed, or NULL
+   * where no honest estimate exists.
+   *
+   * Only the performance checks fill this in. A rule that cannot fire is worth
+   * fixing because it does not work, not because of the milliseconds — putting
+   * a number there would invite the reader to weigh the wrong thing.
+   *
+   * @var float|null
+   */
+  public $savingMs;
+
   public function __construct(string $checkName, string $severity, string $message) {
     $this->checkName = $checkName;
     $this->severity = $severity;
@@ -149,6 +161,14 @@ class Finding {
     return $this;
   }
 
+  /**
+   * @return $this
+   */
+  public function withSaving(?float $savingMs): self {
+    $this->savingMs = $savingMs;
+    return $this;
+  }
+
   public function isFixable(): bool {
     return !empty($this->fixer);
   }
@@ -173,6 +193,7 @@ class Finding {
       'fixer'           => $this->fixer,
       'fix_params'      => $this->fixParams,
       'fix_description' => $this->fixDescription,
+      'saving_ms'       => $this->savingMs,
       'key'             => $this->getKey(),
     ];
   }

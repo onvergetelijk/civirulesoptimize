@@ -1,179 +1,144 @@
 {*
-  CiviRules Optimize — the dashboard.
+  Dashboard — three categories, what each costs, and one way into each.
 
-  Findings are grouped by check, and checks by what they are about: rules that
-  are broken, rules that are slow, and housekeeping. Within a group the most
-  severe check comes first, because the order in which somebody reads this page
-  should be the order in which they act on it.
+  No findings on this page: it exists so somebody can see in five seconds where
+  the work is. The findings live behind the category links.
 *}
 
-<div class="crm-block crm-content-block civirulesoptimize-dashboard">
+<div class="crm-block crm-content-block civirulesoptimize">
 
-  <div class="help">
-    <p>
-      {ts}This page looks at every CiviRules rule on this site and reports what would stop it
-      working, slow your site down, or is simply worth knowing about.{/ts}
-      {ts}Nothing here changes anything on its own: fixes are applied one at a time, after a
-      preview, and every one of them can be undone.{/ts}
-    </p>
-    <p>
-      {ts 1=$ruleStats.total 2=$ruleStats.active 3=$ruleStats.write_path}%1 rules configured, %2 enabled, %3 of those evaluated during writes.{/ts}
-    </p>
+  <div class="cro-hero">
+    <div class="cro-hero-tekst">
+      <p class="cro-lead">
+        {ts}Every enabled CiviRules rule is loaded and evaluated on every matching write, whether it
+        fires or not. This page finds the rules that cannot fire, the ones that make those writes
+        slower than they need to be, and the ones nobody is using any more.{/ts}
+      </p>
+      <p class="cro-stats">
+        <strong>{$ruleStats.total}</strong> {ts}rules configured{/ts} &middot;
+        <strong>{$ruleStats.active}</strong> {ts}enabled{/ts} &middot;
+        <strong>{$ruleStats.write_path}</strong> {ts}evaluated during writes{/ts}
+      </p>
+    </div>
+
+    {if $totalFindings}
+      <div class="cro-hero-actie">
+        <div class="cro-cijfer">{$totalFindings}</div>
+        <div class="cro-cijfer-label">{ts}findings{/ts}</div>
+        {if $totalFixable}
+          <a class="button cro-knop-primair" href="{$fixAllUrl}">
+            <span><i class="crm-i fa-wrench" aria-hidden="true"></i>
+            {ts 1=$totalFixable}Fix all %1 safely fixable{/ts}</span>
+          </a>
+          {if $totalSaving}<div class="cro-besparing">{$totalSaving}</div>{/if}
+        {/if}
+      </div>
+    {/if}
   </div>
 
-  {if $totalFindings eq 0}
+  {if !$totalFindings}
     <div class="messages status no-popup">
       <i class="crm-i fa-check-circle" aria-hidden="true"></i>
       {ts}No findings. Every enabled rule can fire, and none of them is doing obviously
       unnecessary work.{/ts}
     </div>
-  {else}
-
-    {* Summary strip: how much of each severity, so the size of the job is visible at a glance. *}
-    <div class="civirulesoptimize-summary">
-      {foreach from=$severityOrder item=severity}
-        {if $summary.$severity gt 0}
-          <span class="civirulesoptimize-badge civirulesoptimize-severity-{$severity}">
-            <strong>{$summary.$severity}</strong> {$severity}
-          </span>
-        {/if}
-      {/foreach}
-    </div>
-
-    {foreach from=$grouped key=group item=checks}
-      <h2>{$groupLabels.$group}</h2>
-
-      {foreach from=$checks item=check}
-        <div class="civirulesoptimize-check civirulesoptimize-severity-{$check.severity}">
-          <h3>
-            {$check.title}
-            <span class="civirulesoptimize-count">{$check.count}</span>
-          </h3>
-          {if $check.description}
-            <p class="description">{$check.description}</p>
-          {/if}
-
-          <table class="civirulesoptimize-findings">
-            <thead>
-              <tr>
-                <th>{ts}Rule{/ts}</th>
-                <th>{ts}What was found{/ts}</th>
-                <th>{ts}Action{/ts}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {foreach from=$check.findings item=finding}
-                <tr>
-                  <td class="civirulesoptimize-rule">
-                    {if $finding.rule_url}
-                      <a href="{$finding.rule_url}" title="{ts}Open this rule{/ts}">{$finding.rule_label}</a>
-                      <span class="civirulesoptimize-id">#{$finding.rule_id}</span>
-                    {else}
-                      &mdash;
-                    {/if}
-                  </td>
-                  <td>
-                    <div class="civirulesoptimize-message">{$finding.message}</div>
-                    {if $finding.hint}
-                      <div class="civirulesoptimize-hint">{$finding.hint}</div>
-                    {/if}
-                    {if $finding.details}
-                      <table class="civirulesoptimize-details">
-                        {foreach from=$finding.details key=label item=value}
-                          <tr><th>{$label}</th><td>{$value}</td></tr>
-                        {/foreach}
-                      </table>
-                    {/if}
-                  </td>
-                  <td class="civirulesoptimize-action">
-                    {if $finding.fix_url}
-                      <a class="button" href="{$finding.fix_url}">
-                        <span><i class="crm-i fa-wrench" aria-hidden="true"></i> {ts}Fix this{/ts}</span>
-                      </a>
-                    {else}
-                      <span class="civirulesoptimize-manual">{ts}By hand{/ts}</span>
-                    {/if}
-                  </td>
-                </tr>
-              {/foreach}
-            </tbody>
-          </table>
-        </div>
-      {/foreach}
-    {/foreach}
-
   {/if}
 
-  {* The change log: what this extension has done to your rules, and the way back. *}
-  {if $undoEntries}
-    <h2>{ts}Changes applied from this page{/ts}</h2>
-    <table class="civirulesoptimize-undo">
-      <thead>
-        <tr>
-          <th>{ts}When{/ts}</th>
-          <th>{ts}Rule{/ts}</th>
-          <th>{ts}What was done{/ts}</th>
-          <th>{ts}By{/ts}</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        {foreach from=$undoEntries item=entry}
-          <tr{if $entry.is_undone} class="civirulesoptimize-undone"{/if}>
-            <td>{$entry.applied_date|crmDate}</td>
-            <td>
-              {if $entry.rule_id}{$entry.rule_label} <span class="civirulesoptimize-id">#{$entry.rule_id}</span>{else}&mdash;{/if}
-            </td>
-            <td>{$entry.description}</td>
-            <td>{$entry.applied_by_name|default:'&mdash;'}</td>
-            <td>
-              {if $entry.is_undone}
-                <span class="civirulesoptimize-manual">{ts}undone{/ts}</span>
-              {else}
-                <a href="{$undoUrl}&amp;id={$entry.id}">{ts}Undo{/ts}</a>
-              {/if}
-            </td>
-          </tr>
+  {foreach from=$groups item=group}
+    <section class="cro-cat cro-sev-{$group.checks.0.severity|default:'clean'}">
+      <header class="cro-cat-kop">
+        <div>
+          <h2>{$group.label}</h2>
+          <p class="cro-cat-intro">{$group.intro}</p>
+        </div>
+        <div class="cro-cat-meta">
+          <div class="cro-cat-cijfer">{$group.findings}</div>
+          <div class="cro-cijfer-label">{ts}findings{/ts}</div>
+          {if $group.saving}<div class="cro-besparing">{$group.saving}</div>{/if}
+          {if $group.findings}
+            <div><a class="cro-rapportlink" href="{$group.report_url}">{ts}Full report{/ts} &rarr;</a></div>
+          {/if}
+          {if $group.fixable}
+            <a class="button" href="{$group.fix_url}">
+              <span><i class="crm-i fa-wrench" aria-hidden="true"></i>
+              {ts 1=$group.fixable}Fix all %1 in this category{/ts}</span>
+            </a>
+          {/if}
+        </div>
+      </header>
+
+      <ul class="cro-checks">
+        {foreach from=$group.checks item=check}
+          <li class="cro-check cro-sev-{$check.severity}{if !$check.count} cro-schoon{/if}">
+            <a href="{$check.url}">
+              <span class="cro-check-titel">{$check.title}</span>
+              <span class="cro-check-telling">
+                {if $check.count}
+                  <span class="cro-badge">{$check.count}</span>
+                  {if $check.fixable}<span class="cro-fixbaar">{ts 1=$check.fixable}%1 fixable{/ts}</span>{/if}
+                {else}
+                  <span class="cro-ok"><i class="crm-i fa-check" aria-hidden="true"></i> {ts}clean{/ts}</span>
+                {/if}
+              </span>
+            </a>
+          </li>
         {/foreach}
-      </tbody>
-    </table>
+      </ul>
+    </section>
+  {/foreach}
+
+  {if $undoEntries}
+    <section class="cro-cat cro-log">
+      <header class="cro-cat-kop">
+        <div>
+          <h2>{ts}Changes applied from here{/ts}</h2>
+          <p class="cro-cat-intro">
+            {ts}Every fix records the rows it changed, with their values before and after. Undoing
+            puts those values back, and refuses if something else has changed the row since.{/ts}
+          </p>
+        </div>
+      </header>
+
+      <table class="cro-tabel">
+        <thead>
+          <tr>
+            <th>{ts}When{/ts}</th>
+            <th>{ts}What was done{/ts}</th>
+            <th>{ts}By{/ts}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {foreach from=$undoEntries item=entry}
+            <tr{if $entry.is_undone} class="cro-ongedaan"{/if}>
+              <td class="cro-nowrap">{$entry.applied_date|crmDate}</td>
+              <td>
+                {if $entry.is_batch}
+                  <strong>{ts 1=$entry.count}Bulk fix: %1 rules{/ts}</strong>
+                  <div class="cro-klein">{$entry.description}</div>
+                {else}
+                  {if $entry.rule_label}<strong>{$entry.rule_label}</strong>
+                    <span class="cro-id">#{$entry.rule_id}</span><br>{/if}
+                  <span class="cro-klein">{$entry.description}</span>
+                {/if}
+              </td>
+              <td class="cro-nowrap">{$entry.applied_by_name|default:'&mdash;'}</td>
+              <td class="cro-nowrap">
+                {if $entry.is_undone}
+                  <span class="cro-grijs">{ts}undone{/ts}</span>
+                {elseif $entry.is_batch}
+                  <a href="{$undoUrl}&amp;batch={$entry.batch}">{ts}Undo all{/ts}</a>
+                {else}
+                  <a href="{$undoUrl}&amp;id={$entry.id}">{ts}Undo{/ts}</a>
+                {/if}
+              </td>
+            </tr>
+          {/foreach}
+        </tbody>
+      </table>
+    </section>
   {/if}
 
 </div>
 
-{literal}
-<style>
-  .civirulesoptimize-summary { margin: 1em 0; }
-  .civirulesoptimize-badge {
-    display: inline-block; padding: 0.2em 0.7em; margin-right: 0.5em;
-    border-radius: 1em; background: #eee; font-size: 0.9em;
-  }
-  .civirulesoptimize-check { margin: 1.5em 0; border-left: 4px solid #ccc; padding-left: 1em; }
-  .civirulesoptimize-check h3 { margin-bottom: 0.2em; }
-  .civirulesoptimize-count {
-    display: inline-block; margin-left: 0.5em; padding: 0 0.6em;
-    border-radius: 1em; background: #eee; font-size: 0.8em; vertical-align: middle;
-  }
-  .civirulesoptimize-severity-critical { border-left-color: #b32; }
-  .civirulesoptimize-severity-critical > h3 .civirulesoptimize-count,
-  .civirulesoptimize-badge.civirulesoptimize-severity-critical { background: #f6d5d5; }
-  .civirulesoptimize-severity-error { border-left-color: #d73; }
-  .civirulesoptimize-severity-error > h3 .civirulesoptimize-count,
-  .civirulesoptimize-badge.civirulesoptimize-severity-error { background: #fae3d0; }
-  .civirulesoptimize-severity-warning { border-left-color: #db3; }
-  .civirulesoptimize-severity-warning > h3 .civirulesoptimize-count,
-  .civirulesoptimize-badge.civirulesoptimize-severity-warning { background: #faf0cd; }
-  .civirulesoptimize-severity-notice { border-left-color: #59b; }
-  .civirulesoptimize-severity-info { border-left-color: #999; }
-  table.civirulesoptimize-findings { width: 100%; }
-  table.civirulesoptimize-findings > tbody > tr > td { vertical-align: top; padding: 0.6em 0.4em; }
-  .civirulesoptimize-message { font-weight: 600; }
-  .civirulesoptimize-hint { margin-top: 0.3em; color: #555; }
-  table.civirulesoptimize-details { margin-top: 0.5em; font-size: 0.9em; background: #fafafa; }
-  table.civirulesoptimize-details th { text-align: left; padding-right: 1em; font-weight: normal; color: #666; width: 12em; }
-  .civirulesoptimize-id { color: #999; font-size: 0.85em; }
-  .civirulesoptimize-manual { color: #999; font-style: italic; }
-  .civirulesoptimize-action { white-space: nowrap; }
-  tr.civirulesoptimize-undone td { opacity: 0.55; }
-</style>
-{/literal}
+{include file="CRM/Civirulesoptimize/stijl.tpl"}

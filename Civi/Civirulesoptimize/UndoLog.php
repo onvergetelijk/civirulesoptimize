@@ -23,21 +23,22 @@ class UndoLog {
    *
    * @return int id of the undo record
    */
-  public static function record(string $fixer, ?string $checkName, ?int $ruleId, string $description, array $changes): int {
+  public static function record(string $fixer, ?string $checkName, ?int $ruleId, string $description, array $changes, ?string $batch = NULL): int {
     $label = $ruleId
       ? \CRM_Core_DAO::singleValueQuery('SELECT label FROM civirule_rule WHERE id = %1', [1 => [$ruleId, 'Integer']])
       : NULL;
 
     \CRM_Core_DAO::executeQuery('
-      INSERT INTO `' . self::TABLE . '` (fixer, check_name, rule_id, rule_label, description, changes, applied_by)
-      VALUES (%1, %2, %3, %4, %5, %6, %7)', [
+      INSERT INTO `' . self::TABLE . '` (fixer, check_name, rule_id, rule_label, description, changes, batch, applied_by)
+      VALUES (%1, %2, %3, %4, %5, %6, %7, %8)', [
         1 => [$fixer, 'String'],
         2 => [$checkName ?: '', 'String'],
         3 => [$ruleId ?: 0, 'Integer'],
         4 => [$label ?: '', 'String'],
         5 => [$description, 'String'],
         6 => [json_encode($changes), 'String'],
-        7 => [(int) \CRM_Core_Session::getLoggedInContactID(), 'Integer'],
+        7 => [$batch ?: '', 'String'],
+        8 => [(int) \CRM_Core_Session::getLoggedInContactID(), 'Integer'],
       ]);
 
     return (int) \CRM_Core_DAO::singleValueQuery('SELECT LAST_INSERT_ID()');
@@ -59,6 +60,7 @@ class UndoLog {
     while ($dao->fetch()) {
       $entries[] = [
         'id'              => (int) $dao->id,
+        'batch'           => $dao->batch,
         'fixer'           => $dao->fixer,
         'check_name'      => $dao->check_name,
         'rule_id'         => (int) $dao->rule_id,
@@ -72,6 +74,71 @@ class UndoLog {
       ];
     }
     return $entries;
+  }
+
+  /**
+   * The change log, with the entries of one bulk run folded into a single row.
+   *
+   * A "fix all" that touched forty rules should read as one thing that happened,
+   * with one way back — not as forty rows the reader has to recognise as related.
+   *
+   * @return array
+   */
+  public static function getGroupedEntries(int $limit = 25): array {
+    $rows = [];
+    foreach (self::getEntries($limit * 20) as $entry) {
+      if (empty($entry['batch'])) {
+        $entry['is_batch'] = FALSE;
+        $entry['count'] = 1;
+        $rows[] = $entry;
+        continue;
+      }
+      $key = 'batch:' . $entry['batch'];
+      if (!isset($rows[$key])) {
+        $entry['is_batch'] = TRUE;
+        $entry['count'] = 0;
+        $entry['rules'] = [];
+        $rows[$key] = $entry;
+      }
+      $rows[$key]['count']++;
+      if ($entry['rule_label']) {
+        $rows[$key]['rules'][$entry['rule_id']] = $entry['rule_label'];
+      }
+      // A batch counts as undone only when every entry in it is.
+      $rows[$key]['is_undone'] = $rows[$key]['is_undone'] && $entry['is_undone'];
+    }
+    return array_slice(array_values($rows), 0, $limit);
+  }
+
+  /**
+   * Undo every change of one bulk run.
+   *
+   * Entries are reversed newest first, so a batch that changed the same row
+   * twice unwinds in the order it was written.
+   *
+   * @return array{undone: int, failed: array}
+   */
+  public static function undoBatch(string $batch): array {
+    $ids = [];
+    $dao = \CRM_Core_DAO::executeQuery(
+      'SELECT id FROM `' . self::TABLE . '` WHERE batch = %1 AND undone_date IS NULL ORDER BY id DESC',
+      [1 => [$batch, 'String']]);
+    while ($dao->fetch()) {
+      $ids[] = (int) $dao->id;
+    }
+
+    $undone = 0;
+    $failed = [];
+    foreach ($ids as $id) {
+      try {
+        self::undo($id);
+        $undone++;
+      }
+      catch (\Throwable $e) {
+        $failed[$id] = $e->getMessage();
+      }
+    }
+    return ['undone' => $undone, 'failed' => $failed];
   }
 
   /**

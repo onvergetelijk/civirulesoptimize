@@ -100,7 +100,9 @@ class CRM_Civirulesoptimize_Form_Fix extends CRM_Core_Form {
         E::ts('Fix not applied'), 'error');
     }
 
-    CRM_Utils_System::redirect(CRM_Utils_System::url('civicrm/civirulesoptimize'));
+    // Back to the list this fix came from: the finding should visibly be gone.
+    CRM_Utils_System::redirect(CRM_Utils_System::url('civicrm/civirulesoptimize/check',
+      ['name' => $this->finding->checkName]));
   }
 
 }

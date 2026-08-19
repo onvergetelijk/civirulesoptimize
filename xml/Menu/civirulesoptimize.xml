@@ -7,9 +7,27 @@
     <access_arguments>administer CiviCRM; administer CiviRules</access_arguments>
   </item>
   <item>
+    <path>civicrm/civirulesoptimize/category</path>
+    <page_callback>CRM_Civirulesoptimize_Page_Category</page_callback>
+    <title>Category report</title>
+    <access_arguments>administer CiviCRM; administer CiviRules</access_arguments>
+  </item>
+  <item>
+    <path>civicrm/civirulesoptimize/check</path>
+    <page_callback>CRM_Civirulesoptimize_Page_Check</page_callback>
+    <title>Findings</title>
+    <access_arguments>administer CiviCRM; administer CiviRules</access_arguments>
+  </item>
+  <item>
     <path>civicrm/civirulesoptimize/fix</path>
     <page_callback>CRM_Civirulesoptimize_Form_Fix</page_callback>
     <title>Apply fix</title>
+    <access_arguments>administer CiviCRM; administer CiviRules</access_arguments>
+  </item>
+  <item>
+    <path>civicrm/civirulesoptimize/fixall</path>
+    <page_callback>CRM_Civirulesoptimize_Form_FixAll</page_callback>
+    <title>Fix all</title>
     <access_arguments>administer CiviCRM; administer CiviRules</access_arguments>
   </item>
   <item>

@@ -106,7 +106,7 @@ abstract class AbstractFixer implements FixerInterface {
    * @throws \CRM_Core_Exception when the fix or its verification fails; the
    *   transaction is rolled back and nothing is logged.
    */
-  public function run(array $params, string $description, ?string $checkName = NULL): int {
+  public function run(array $params, string $description, ?string $checkName = NULL, ?string $batch = NULL): int {
     $this->validateParams($params);
     $this->ruleId = $this->resolveRuleId($params);
     $this->duplicateWeightsBefore = $this->countDuplicateWeights();
@@ -130,7 +130,8 @@ abstract class AbstractFixer implements FixerInterface {
       $checkName,
       $this->ruleId,
       $description,
-      $this->changes
+      $this->changes,
+      $batch
     );
     $transaction->commit();
 
@@ -157,15 +158,6 @@ abstract class AbstractFixer implements FixerInterface {
   abstract protected function apply(array $params): void;
 
   /**
-   * Confirm the end state is sane.
-   *
-   * Runs inside the same transaction as apply(), so returning a problem here
-   * rolls the fix back. Every fixer at minimum re-checks the two invariants the
-   * bypassed post-hook would have maintained.
-   *
-   * @return string[] empty when everything is in order
-   */
-  /**
    * Which rule does this fix concern?
    *
    * Either the caller says so, or it follows from the condition being changed.
@@ -188,6 +180,15 @@ abstract class AbstractFixer implements FixerInterface {
     return NULL;
   }
 
+  /**
+   * Confirm the end state is sane.
+   *
+   * Runs inside the same transaction as apply(), so returning a problem here
+   * rolls the fix back. Every fixer at minimum re-checks the two invariants the
+   * bypassed post-hook would have maintained.
+   *
+   * @return string[] empty when everything is in order
+   */
   protected function verify(array $params): array {
     $problems = [];
 

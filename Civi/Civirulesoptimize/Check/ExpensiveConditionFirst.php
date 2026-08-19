@@ -47,9 +47,18 @@ class ExpensiveConditionFirst extends AbstractCheck {
   }
 
   public function getDescription(): string {
-    return 'Conditions are evaluated in weight order and an AND chain stops at the first FALSE. '
-      . 'Putting the cheapest, most selective condition first means the expensive ones are only '
-      . 'evaluated on the writes that get that far.';
+    return 'CiviRules evaluates a rule\'s conditions in weight order and stops at the first one '
+      . 'that fails. The order is yours to choose, and it decides how much work happens on every '
+      . 'single save of that entity — not just on the saves where the rule actually fires.'
+      . "\n\n"
+      . 'The findings below are rules where a condition that calls the API is evaluated before a '
+      . 'condition that could have ruled the rule out for a thousandth of the cost. Every write '
+      . 'that the cheap condition rejects is currently paying for the expensive one first.'
+      . "\n\n"
+      . 'The fix swaps the weights of the two conditions, and nothing else. In a chain where every '
+      . 'condition must be true, the order decides how soon evaluation stops, never the outcome — '
+      . 'so the rule keeps behaving exactly as it does now. Rules containing an OR are left alone: '
+      . 'there the order can change the answer, and that is a decision for a person.';
   }
 
   public function getGroup(): string {
@@ -121,6 +130,7 @@ class ExpensiveConditionFirst extends AbstractCheck {
           'Estimated saving'   => sprintf('at least %.1f ms per write that the cheap condition rejects', max($saving, 0)),
           'Conditions in rule' => count($conditions),
         ])
+        ->withSaving($saving)
         ->withFix('swap_condition_weights', [
           'rule_id'        => (int) $rule['id'],
           'expensive_id'   => $first['id'],
