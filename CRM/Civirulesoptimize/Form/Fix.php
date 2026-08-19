@@ -56,7 +56,13 @@ class CRM_Civirulesoptimize_Form_Fix extends CRM_Core_Form {
 
     $this->fixer = FixerRegistry::get($this->finding->fixer);
 
-    CRM_Utils_System::setTitle($this->fixer->getLabel());
+    // The heading names the problem, the button names the action. Using the
+    // fixer's label for both made the page ask a question and answer it with
+    // the same words.
+    $checks = $analyzer->getChecks();
+    CRM_Utils_System::setTitle(isset($checks[$checkName])
+      ? $checks[$checkName]->getTitle()
+      : $this->fixer->getLabel());
     $this->assign('finding', $this->finding->toArray());
     $this->assign('fixLabel', $this->fixer->getLabel());
     $this->assign('preview', $this->fixer->preview($this->finding->fixParams));

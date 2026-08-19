@@ -32,8 +32,15 @@ class SwapConditionWeights extends AbstractFixer {
     return 'swap_condition_weights';
   }
 
+  /**
+   * A button says what pressing it does.
+   *
+   * "Evaluate the cheap condition first" describes the goal, and on a button
+   * that reads as an instruction to go and check something before fixing
+   * anything. What the button actually does is swap two weights.
+   */
   public function getLabel(): string {
-    return E::ts('Evaluate the cheap condition first');
+    return E::ts('Swap these two conditions');
   }
 
   public function preview(array $params): array {
