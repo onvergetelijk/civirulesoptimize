@@ -64,14 +64,14 @@ No configuration is needed. The dashboard is read-only until you press a button.
 ## Installation
 
 ```bash
-cv ext:download civirulesoptimize@https://github.com/magnolia61/civirulesoptimize/archive/main.zip
+cv ext:download civirulesoptimize@https://github.com/onvergetelijk/civirulesoptimize/archive/main.zip
 cv en civirulesoptimize
 ```
 
 Or clone into your extensions directory and enable it:
 
 ```bash
-git clone https://github.com/magnolia61/civirulesoptimize.git
+git clone https://github.com/onvergetelijk/civirulesoptimize.git
 cv en civirulesoptimize
 ```
 
